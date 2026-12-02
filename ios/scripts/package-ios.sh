@@ -17,10 +17,19 @@ if [[ -z "${IOS_CERTIFICATE_BASE64:-}" && -z "${IOS_PROVISIONING_PROFILE_BASE64:
   xcodebuild -project "$PROJECT" -scheme "$SCHEME" -configuration Release \
     -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$DERIVED_DATA" \
     CODE_SIGNING_ALLOWED=NO build
-  ditto -c -k --sequesterRsrc --keepParent \
-    "$DERIVED_DATA/Build/Products/Release-iphoneos/SwitchFrameTap.app" \
-    "$DIST/switch-frame-tap-${VERSION}-ios-unsigned.app.zip"
-  echo "Built an unsigned app bundle; set all iOS signing secrets to export an installable IPA."
+  APP="$DERIVED_DATA/Build/Products/Release-iphoneos/SwitchFrameTap.app"
+  if [[ ! -d "$APP" ]]; then
+    echo "Xcode did not produce SwitchFrameTap.app." >&2
+    exit 1
+  fi
+  TEMP_IPA_DIR="$(mktemp -d)"
+  trap 'rm -rf "$TEMP_IPA_DIR"' EXIT
+  mkdir -p "$TEMP_IPA_DIR/Payload"
+  cp -R "$APP" "$TEMP_IPA_DIR/Payload/SwitchFrameTap.app"
+  OUTPUT="$PWD/$DIST/switch-frame-tap-${VERSION}-ios-unsigned.ipa"
+  (cd "$TEMP_IPA_DIR" && /usr/bin/zip -qry "$OUTPUT" Payload)
+  /usr/bin/unzip -Z1 "$OUTPUT" | grep -q '^Payload/SwitchFrameTap.app/Info.plist$'
+  echo "Built an unsigned LiveContainer guest IPA. LiveContainer can sign it on import when needed."
   exit 0
 fi
 

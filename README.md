@@ -340,7 +340,8 @@ USB, with sound. Made by didix16.
 
 **iOS viewer (preview):** a native network-only iPhone/iPad viewer is being
 developed in [`ios/`](ios/README.md). It is not included in the existing
-v0.7.23 release; building a device-installable IPA requires Apple signing
+v0.7.23 upstream release. Its workflow can produce an unsigned IPA for
+LiveContainer; a signed IPA for direct installation requires Apple signing
 credentials.
 
 **HarmonyOS** (phones, tablets, PCs and 2-in-1s on HarmonyOS 5.0 or later):

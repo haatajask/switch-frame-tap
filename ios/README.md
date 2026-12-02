@@ -17,14 +17,16 @@ xcodebuild -project ios/SwitchFrameTap.xcodeproj \
   CODE_SIGNING_ALLOWED=NO build
 ```
 
-The GitHub Actions workflow builds the device app and uploads an unsigned `.app.zip` artifact by default. To export an installable IPA and optionally attach it to the matching release, configure these repository secrets and run **iOS viewer** from Actions:
+The GitHub Actions workflow builds and uploads an **unsigned IPA** by default. This is suitable for importing as a guest app in LiveContainer; LiveContainer can sign the guest with its configured certificate when JIT is unavailable. The IPA is not signed for direct installation as a standalone iOS app.
+
+For a signed IPA for direct installation, configure these repository secrets and run **iOS viewer** from Actions:
 
 - `IOS_CERTIFICATE_BASE64`: base64-encoded `.p12` signing certificate.
 - `IOS_CERTIFICATE_PASSWORD`: password for that `.p12`.
 - `IOS_PROVISIONING_PROFILE_BASE64`: base64-encoded provisioning profile for this app's bundle ID.
 - `IOS_TEAM_ID`: the profile's Apple Developer Team ID.
 
-Choose a provisioning profile appropriate for the intended distribution (development, ad hoc, enterprise, or App Store). Enable **Attach the signed IPA to the matching GitHub release** only when publishing is intended. Publishing requires repository write permission. The upstream v0.7.23 release already exists; this port does not include signing credentials.
+Choose a provisioning profile appropriate for the intended distribution (development, ad hoc, enterprise, or App Store). Enable **Attach the IPA to the matching GitHub release** to publish either the unsigned LiveContainer IPA or the signed IPA. The workflow creates the `v0.7.23` tag/release if it is missing. Publishing requires repository write permission.
 
 ## Protocol tests
 
