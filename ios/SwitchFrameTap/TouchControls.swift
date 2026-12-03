@@ -207,7 +207,7 @@ private struct TouchStickPad: View {
                 Circle().fill(active ? .white.opacity(0.58) : .white.opacity(0.30))
                     .frame(width: diameter * 0.38, height: diameter * 0.38)
                     .overlay(Circle().stroke(.white.opacity(0.55), lineWidth: 1))
-                    .offset(knob)
+                    .offset(x: knob.x, y: knob.y)
                 Text(title)
                     .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(.white.opacity(0.75))
