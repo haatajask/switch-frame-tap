@@ -2,7 +2,7 @@
 
 This is a native SwiftUI viewer for Switch Frame Tap's **SFTR v2 network stream**. It listens for console beacons on UDP port 9951 where iOS/local-network policy permits, connects to the stream on TCP port 9950, decodes H.264 through AVFoundation, and plays 48 kHz stereo PCM through AVAudioEngine.
 
-The initial iOS port is network-only: set **Connection** to **Network** in the Switch Frame Tap manager, restart the console, and keep the iPhone/iPad on the same local network. If auto-discovery is unavailable or does not find it, enter the console's IPv4 address. The iOS app does not yet include USB, recording, screenshots, controller input, or in-app updates.
+The initial iOS port is network-only: set **Connection** to **Network** in the Switch Frame Tap manager, restart the console, and keep the iPhone/iPad on the same local network. If auto-discovery is unavailable or does not find it, enter the console's IPv4 address. It supports GameController-compatible wired/Bluetooth controllers and two touch layouts (gamepad or keyboard-style); enable **Beta → Controls from the viewer** on the Switch. USB, recording, screenshots, and in-app updates are not included yet.
 
 ## Build
 

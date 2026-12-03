@@ -39,6 +39,20 @@ final class SFTProtocolTests: XCTestCase {
         XCTAssertEqual(packets[0].statusHead, "No game is running")
     }
 
+    func testViewerInputFlagIsReportedOnNonAudioHeaders() throws {
+        let reader = SFTProtocolReader()
+        var changes: [Bool] = []
+        reader.onConsoleInputFlag = { changes.append($0) }
+        let nal = Data([0, 0, 0, 1, 0x67, 0x64, 0, 0, 1, 0x68, 0x12, 0, 0, 1, 0x65, 9])
+        _ = try reader.append(packet(flags: 2 | 4 | 128, width: 1_280, height: 720,
+                                     sequence: 1, payload: nal))
+        _ = try reader.append(packet(flags: 8, width: 48_000, height: 2,
+                                     sequence: 2, payload: Data([1, 2, 3, 4])))
+        _ = try reader.append(packet(flags: 24, width: 0, height: 0,
+                                     sequence: 3, payload: Data(repeating: 0, count: 8)))
+        XCTAssertEqual(changes, [true, false])
+    }
+
     func testRejectsUnsupportedAudioAndOversizedVideo() throws {
         let reader = SFTProtocolReader()
         XCTAssertThrowsError(try reader.append(packet(flags: 8, width: 44_100, height: 2,
@@ -52,6 +66,20 @@ final class SFTProtocolTests: XCTestCase {
         XCTAssertEqual(SFTBeacon.ipv4(in: "SFTAP1 192.168.1.3 9950 Switch Frame Tap"), "192.168.1.3")
         XCTAssertNil(SFTBeacon.ipv4(in: "OTHER 192.168.1.3 9950"))
         XCTAssertNil(SFTBeacon.ipv4(in: "SFTAP1 300.1.1.1 9950"))
+    }
+
+    func testViewerInputMessageUsesSFTILittleEndianLayout() {
+        let message = SFTInputMessage.make(controller: true,
+                                          buttons: SFTButtonBits.a | SFTButtonBits.zr | SFTButtonBits.capture,
+                                          lx: 32_767, ly: -32_767, rx: 1, ry: -2)
+        XCTAssertEqual(Data(message.prefix(4)), Data("SFTI".utf8))
+        XCTAssertEqual(message.count, 32)
+        XCTAssertEqual(Array(message[4..<16]), [1, 0, 0, 0, 1, 2, 8, 0, 0, 0, 0, 0])
+        XCTAssertEqual(Array(message[16..<32]), [255, 127, 0, 0, 1, 128, 255, 255,
+                                                 1, 0, 0, 0, 254, 255, 255, 255])
+        let detached = SFTInputMessage.make(controller: false)
+        XCTAssertEqual(Data(detached.prefix(4)), Data("SFTI".utf8))
+        XCTAssertTrue(detached[4...].allSatisfy { $0 == 0 })
     }
 
     private func packet(flags: UInt16, width: UInt32, height: UInt32,

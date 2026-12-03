@@ -14,6 +14,7 @@ final class ViewerModel: ObservableObject {
     }
 
     let video = SFTVideoRenderer()
+    let controller = SFTControllerInput()
     private let audio = SFTAudioPlayer()
     private let networkQueue = DispatchQueue(label: "io.github.tomasuribe.switchframetap.network", qos: .userInteractive)
     private var connection: NWConnection?
@@ -51,6 +52,8 @@ final class ViewerModel: ObservableObject {
             self.connection?.stateUpdateHandler = nil
             self.connection?.cancel()
             self.connection = nil
+            self.controller.setConnection(nil)
+            self.controller.setConsoleTakesInput(false)
             self.video.reset()
             self.audio.reset()
             self.hasSentVideo = false
@@ -124,11 +127,16 @@ final class ViewerModel: ObservableObject {
     private func openConnection(to address: String) {
         connection?.stateUpdateHandler = nil
         connection?.cancel()
+        controller.setConnection(nil)
+        controller.setConsoleTakesInput(false)
         video.reset()
         audio.reset()
         hasSentVideo = false
         lastVideoSize = ""
         let parser = SFTProtocolReader()
+        parser.onConsoleInputFlag = { [weak self] takesInput in
+            self?.controller.setConsoleTakesInput(takesInput)
+        }
         let tcp = NWProtocolTCP.Options()
         tcp.noDelay = true
         let parameters = NWParameters(tls: nil, tcp: tcp)
@@ -145,6 +153,7 @@ final class ViewerModel: ObservableObject {
             guard let self, let next else { return }
             switch state {
             case .ready:
+                self.controller.setConnection(next)
                 self.send(Data("SFTK".utf8), on: next, address: address)
                 Task { @MainActor in
                     self.isConnected = true
@@ -222,6 +231,8 @@ final class ViewerModel: ObservableObject {
         failed.stateUpdateHandler = nil
         failed.cancel()
         self.connection = nil
+        controller.setConnection(nil)
+        controller.setConsoleTakesInput(false)
         video.reset()
         audio.reset()
         hasSentVideo = false

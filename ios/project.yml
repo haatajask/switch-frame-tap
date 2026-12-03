@@ -21,6 +21,7 @@ targets:
         CURRENT_PROJECT_VERSION: 723
         INFOPLIST_KEY_CFBundleDisplayName: Switch Frame Tap
         INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Find and connect to your Switch Frame Tap console on your local network."
+        INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: "Connect to a game controller to control your Switch through Switch Frame Tap."
         INFOPLIST_KEY_UIUserInterfaceStyle: Dark
         GENERATE_INFOPLIST_FILE: YES
         TARGETED_DEVICE_FAMILY: "1,2"
