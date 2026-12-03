@@ -80,11 +80,14 @@ final class SFTProtocolReader {
     private var buffer = Data()
     private var readOffset = 0
     private var lastPacketReceivedAt: UInt64 = 0
+    private var lastInputFlag: Bool?
+    var onConsoleInputFlag: ((Bool) -> Void)?
 
     func reset() {
         buffer.removeAll(keepingCapacity: true)
         readOffset = 0
         lastPacketReceivedAt = 0
+        lastInputFlag = nil
     }
 
     func append(_ data: Data, receivedAt: UInt64 = DispatchTime.now().uptimeNanoseconds) throws -> [SFTPacket] {
@@ -107,6 +110,16 @@ final class SFTProtocolReader {
             let age = SFTPacket.u32(buffer, at: header + 16)
             let payloadLengthValue = SFTPacket.u32(buffer, at: header + 20)
             let sequence = SFTPacket.u32(buffer, at: header + 28)
+
+            // Plain audio headers do not carry the controller-capability bit. All other
+            // headers do, including status and empty keepalives.
+            if rawFlags & SFTPacket.audio == 0 || rawFlags & SFTPacket.status != 0 {
+                let takesInput = rawFlags & 128 != 0
+                if lastInputFlag != takesInput {
+                    lastInputFlag = takesInput
+                    onConsoleInputFlag?(takesInput)
+                }
+            }
 
             // The console's empty USB keepalive may carry the input flag.
             if flags == 0 && payloadLengthValue == 0 {

@@ -2,13 +2,26 @@
 import SwiftUI
 
 struct ContentView: View {
-    @StateObject private var model = ViewerModel()
+    @StateObject private var model: ViewerModel
+    @ObservedObject private var controller: SFTControllerInput
     @State private var showingSettings = false
+    @Environment(\.scenePhase) private var scenePhase
+
+    init() {
+        let model = ViewerModel()
+        _model = StateObject(wrappedValue: model)
+        _controller = ObservedObject(wrappedValue: model.controller)
+    }
 
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
             VideoSurface(renderer: model.video).ignoresSafeArea()
+
+            if model.isConnected && model.hasVideo && controller.touchControlsEnabled {
+                TouchControlsOverlay(input: controller)
+                    .zIndex(1)
+            }
 
             VStack(spacing: 0) {
                 HStack {
@@ -24,7 +37,22 @@ struct ContentView: View {
                                 .padding(.horizontal, 12).padding(.vertical, 8)
                                 .background(.black.opacity(0.65), in: RoundedRectangle(cornerRadius: 12))
                         }
+                        if model.isConnected && !controller.consoleTakesInput {
+                            Text("Enable Beta → Controls from the viewer on the Switch")
+                                .font(.caption)
+                                .lineLimit(1)
+                                .padding(.horizontal, 10).padding(.vertical, 8)
+                                .background(.black.opacity(0.65), in: Capsule())
+                        }
                         Spacer()
+                        Button {
+                            controller.touchControlsEnabled.toggle()
+                        } label: {
+                            Image(systemName: controller.touchControlsEnabled ? "gamecontroller.fill" : "gamecontroller")
+                                .frame(width: 42, height: 42)
+                        }
+                        .accessibilityLabel(controller.touchControlsEnabled ? "Hide touch controls" : "Show touch controls")
+                        .background(.black.opacity(0.65), in: Circle())
                         Button {
                             model.isMuted.toggle()
                         } label: {
@@ -48,11 +76,25 @@ struct ContentView: View {
                         .padding(.bottom, 32)
                 }
             }
+            .zIndex(2)
         }
         .sheet(isPresented: $showingSettings) {
             settingsSheet
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
+        }
+        .onAppear {
+            controller.setAppActive(scenePhase == .active)
+            controller.setScreenPlaying(model.isConnected && !showingSettings && scenePhase == .active)
+        }
+        .onChange(of: scenePhase) { phase in
+            controller.setAppActive(phase == .active)
+        }
+        .onChange(of: showingSettings) { open in
+            controller.setScreenPlaying(model.isConnected && !open && scenePhase == .active)
+        }
+        .onChange(of: model.isConnected) { connected in
+            controller.setScreenPlaying(connected && !showingSettings && scenePhase == .active)
         }
     }
 
@@ -119,6 +161,22 @@ struct ContentView: View {
                     Button(model.isConnected ? "Disconnect" : "Connect") {
                         if model.isConnected { model.disconnect() } else { model.connect() }
                     }
+                }
+                Section("Controls") {
+                    Toggle("On-screen controls", isOn: $controller.touchControlsEnabled)
+                    Toggle("Use connected controller", isOn: $controller.physicalControlsEnabled)
+                    Picker("Touch layout", selection: $controller.touchLayout) {
+                        ForEach(SFTTouchLayout.allCases) { layout in
+                            Text(layout.title).tag(layout)
+                        }
+                    }
+                    Toggle("Match controller button labels", isOn: $controller.matchButtonLabels)
+                    Text(controller.statusText)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Text("On the Switch, enable Beta → Controls from the viewer.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
                 Section("Playback") {
                     Toggle("Game audio", isOn: Binding(
